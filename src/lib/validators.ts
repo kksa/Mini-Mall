@@ -38,9 +38,15 @@ export const orderStatusSchema = z.object({
   status: z.enum(["PENDING", "PAID", "SHIPPED", "DELIVERED", "CANCELLED"]),
 });
 
+export const addToCartSchema = z.object({
+  productId: z.string().min(1, "商品ID不能为空"),
+  quantity: z.number().int().positive("数量必须为正整数").optional(),
+});
+
 export type RegisterInput = z.infer<typeof registerSchema>;
 export type LoginInput = z.infer<typeof loginSchema>;
 export type ProductInput = z.infer<typeof productSchema>;
 export type ProductUpdateInput = z.infer<typeof productUpdateSchema>;
 export type CategoryInput = z.infer<typeof categorySchema>;
 export type CheckoutInput = z.infer<typeof checkoutSchema>;
+export type AddToCartInput = z.infer<typeof addToCartSchema>;

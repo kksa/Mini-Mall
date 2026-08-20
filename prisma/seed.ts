@@ -37,19 +37,19 @@ async function main() {
 
   // Categories
   const categories = [
-    { name: "手机数码", description: "手机、平板、数码配件" },
-    { name: "电脑办公", description: "笔记本、台式机、办公设备" },
-    { name: "家用电器", description: "电视、冰箱、洗衣机等" },
-    { name: "服装鞋帽", description: "男装、女装、鞋靴、配饰" },
-    { name: "食品生鲜", description: "零食、水果、生鲜食材" },
-    { name: "图书文娱", description: "图书、文具、乐器" },
+    { name: "手机数码", slug: "phones", description: "手机、平板、数码配件" },
+    { name: "电脑办公", slug: "computers", description: "笔记本、台式机、办公设备" },
+    { name: "家用电器", slug: "appliances", description: "电视、冰箱、洗衣机等" },
+    { name: "服装鞋帽", slug: "clothing", description: "男装、女装、鞋靴、配饰" },
+    { name: "食品生鲜", slug: "food", description: "零食、水果、生鲜食材" },
+    { name: "图书文娱", slug: "books", description: "图书、文具、乐器" },
   ];
 
   const createdCategories: Record<string, string> = {};
   for (const cat of categories) {
     const created = await prisma.category.upsert({
       where: { name: cat.name },
-      update: {},
+      update: { slug: cat.slug },
       create: cat,
     });
     createdCategories[cat.name] = created.id;

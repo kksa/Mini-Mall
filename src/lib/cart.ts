@@ -1,5 +1,6 @@
 import { cookies } from "next/headers";
 import { prisma } from "@/lib/prisma";
+import { getSessionUser } from "@/lib/auth";
 import crypto from "crypto";
 
 export function generateSessionId(): string {
@@ -89,4 +90,57 @@ export async function mergeAnonymousCartIntoUser(sessionId: string, userId: stri
 
   // Delete anonymous cart
   await prisma.cart.delete({ where: { id: anonymousCart.id } });
+}
+
+export type AddToCartResult =
+  | { error: string; status: number }
+  | { data: { productId: string; quantity: number } };
+
+export async function addToCart(
+  productId: string,
+  quantity: number
+): Promise<AddToCartResult> {
+  const [user, sessionId] = await Promise.all([
+    getSessionUser(),
+    getOrCreateCartId(),
+  ]);
+
+  const product = await prisma.product.findUnique({ where: { id: productId } });
+  if (!product) {
+    return { error: "商品不存在", status: 404 } as const;
+  }
+  if (!product.isActive) {
+    return { error: "商品已下架", status: 400 } as const;
+  }
+
+  // 登录用户挂到用户购物车，匿名用户挂到 session 购物车
+  let cart;
+  if (user) {
+    cart = await prisma.cart.upsert({
+      where: { userId: user.id },
+      create: { userId: user.id },
+      update: {},
+    });
+  } else {
+    cart = await prisma.cart.findFirst({ where: { sessionId } });
+    if (!cart) {
+      cart = await prisma.cart.create({ data: { sessionId } });
+    }
+  }
+
+  const existing = await prisma.cartItem.findUnique({
+    where: { cartId_productId: { cartId: cart.id, productId } },
+  });
+  const newQuantity = (existing?.quantity ?? 0) + quantity;
+  if (newQuantity > product.stock) {
+    return { error: `库存不足，仅剩 ${product.stock} 件`, status: 400 } as const;
+  }
+
+  await prisma.cartItem.upsert({
+    where: { cartId_productId: { cartId: cart.id, productId } },
+    create: { cartId: cart.id, productId, quantity },
+    update: { quantity: newQuantity },
+  });
+
+  return { data: { productId, quantity: newQuantity } } as const;
 }

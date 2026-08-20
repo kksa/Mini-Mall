@@ -62,3 +62,25 @@ export interface PaginatedResponse<T> {
   pageSize: number;
   totalPages: number;
 }
+
+export interface CategoryDTO {
+  id: string;
+  name: string;
+  slug: string | null;
+  description: string | null;
+}
+
+export interface ProductListItem {
+  id: string;
+  name: string;
+  description: string;
+  price: number;
+  stock: number;
+  images: string;
+  isActive: boolean;
+  category: CategoryDTO;
+}
+
+export interface CategoryWithCount extends CategoryDTO {
+  productCount: number;
+}

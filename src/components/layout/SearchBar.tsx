@@ -6,15 +6,15 @@ import { useState } from "react";
 export default function SearchBar() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const [query, setQuery] = useState(searchParams.get("q") || "");
+  const [query, setQuery] = useState(searchParams.get("search") || "");
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     const trimmed = query.trim();
     if (trimmed) {
-      router.push(`/products?q=${encodeURIComponent(trimmed)}`);
+      router.push(`/?search=${encodeURIComponent(trimmed)}`);
     } else {
-      router.push("/products");
+      router.push("/");
     }
   }
 
