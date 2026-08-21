@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { hashPassword } from "@/lib/password";
 import { createSession } from "@/lib/auth";
+import { getOrCreateCartId, mergeAnonymousCartIntoUser } from "@/lib/cart";
 import { registerSchema } from "@/lib/validators";
 import { ok, fail } from "@/lib/api";
 
@@ -27,6 +28,14 @@ export async function POST(req: NextRequest) {
   const user = await prisma.user.create({
     data: { email, passwordHash, name },
   });
+
+  // Merge anonymous cart, same as login
+  try {
+    const sessionId = await getOrCreateCartId();
+    await mergeAnonymousCartIntoUser(sessionId, user.id);
+  } catch {
+    // Cart merge is not critical
+  }
 
   await createSession({
     id: user.id,

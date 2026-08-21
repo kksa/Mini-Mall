@@ -1,6 +1,7 @@
 import { SignJWT, jwtVerify } from "jose";
 import { cookies } from "next/headers";
 import { prisma } from "@/lib/prisma";
+import type { SafeUser } from "@/types";
 
 const AUTH_SECRET = new TextEncoder().encode(process.env.AUTH_SECRET!);
 const SESSION_NAME = "session";
@@ -62,21 +63,26 @@ export async function getSessionUser() {
   }
 }
 
-export async function requireUser() {
+export type AuthResult =
+  | { error: string; status: number }
+  | { user: SafeUser };
+
+// 注意：返回类型必须显式声明，推断出的 as const union 上 `in` 窄化会失效
+export async function requireUser(): Promise<AuthResult> {
   const user = await getSessionUser();
   if (!user) {
-    return { error: "请先登录", status: 401 } as const;
+    return { error: "请先登录", status: 401 };
   }
-  return { user } as const;
+  return { user };
 }
 
-export async function requireAdmin() {
+export async function requireAdmin(): Promise<AuthResult> {
   const result = await requireUser();
   if ("error" in result) return result;
   if (result.user.role !== "ADMIN") {
-    return { error: "无权限访问", status: 403 } as const;
+    return { error: "无权限访问", status: 403 };
   }
-  return { user: result.user } as const;
+  return { user: result.user };
 }
 
 export function clearSession() {

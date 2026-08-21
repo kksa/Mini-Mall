@@ -1,6 +1,7 @@
 import { cookies } from "next/headers";
 import { prisma } from "@/lib/prisma";
 import { getSessionUser } from "@/lib/auth";
+import type { CartWithItems } from "@/types";
 import crypto from "crypto";
 
 export function generateSessionId(): string {
@@ -22,6 +23,12 @@ export async function getOrCreateCartId(): Promise<string> {
   }
 
   return sessionId;
+}
+
+// Server Component 里不能写 cookie，页面渲染场景用这个只读版本
+export async function getCartSessionId(): Promise<string | null> {
+  const cookieStore = await cookies();
+  return cookieStore.get("cartSessionId")?.value ?? null;
 }
 
 export async function getCart(sessionId: string, userId?: string | null) {
@@ -143,4 +150,62 @@ export async function addToCart(
   });
 
   return { data: { productId, quantity: newQuantity } } as const;
+}
+
+export type CartMutationResult =
+  | { error: string; status: number }
+  | { data: CartWithItems };
+
+export async function updateCartItemQuantity(
+  itemId: string,
+  quantity: number
+): Promise<CartMutationResult> {
+  const [user, sessionId] = await Promise.all([
+    getSessionUser(),
+    getOrCreateCartId(),
+  ]);
+  const cart = await getCart(sessionId, user?.id ?? null);
+  if (!cart) {
+    return { error: "购物车不存在", status: 404 };
+  }
+
+  const item = await prisma.cartItem.findFirst({
+    where: { id: itemId, cartId: cart.id },
+    include: { product: true },
+  });
+  if (!item) {
+    return { error: "商品不在购物车中", status: 404 };
+  }
+  if (!item.product.isActive) {
+    return { error: "商品已下架", status: 400 };
+  }
+  if (quantity > item.product.stock) {
+    return { error: `库存不足，仅剩 ${item.product.stock} 件`, status: 400 };
+  }
+
+  await prisma.cartItem.update({ where: { id: itemId }, data: { quantity } });
+
+  return { data: (await getCart(sessionId, user?.id ?? null))! };
+}
+
+export async function removeCartItem(itemId: string): Promise<CartMutationResult> {
+  const [user, sessionId] = await Promise.all([
+    getSessionUser(),
+    getOrCreateCartId(),
+  ]);
+  const cart = await getCart(sessionId, user?.id ?? null);
+  if (!cart) {
+    return { error: "购物车不存在", status: 404 };
+  }
+
+  const item = await prisma.cartItem.findFirst({
+    where: { id: itemId, cartId: cart.id },
+  });
+  if (!item) {
+    return { error: "商品不在购物车中", status: 404 };
+  }
+
+  await prisma.cartItem.delete({ where: { id: itemId } });
+
+  return { data: (await getCart(sessionId, user?.id ?? null))! };
 }

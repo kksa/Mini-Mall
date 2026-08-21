@@ -43,6 +43,10 @@ export const addToCartSchema = z.object({
   quantity: z.number().int().positive("数量必须为正整数").optional(),
 });
 
+export const updateCartItemSchema = z.object({
+  quantity: z.number().int().positive("数量必须为正整数"),
+});
+
 export type RegisterInput = z.infer<typeof registerSchema>;
 export type LoginInput = z.infer<typeof loginSchema>;
 export type ProductInput = z.infer<typeof productSchema>;
@@ -50,3 +54,4 @@ export type ProductUpdateInput = z.infer<typeof productUpdateSchema>;
 export type CategoryInput = z.infer<typeof categorySchema>;
 export type CheckoutInput = z.infer<typeof checkoutSchema>;
 export type AddToCartInput = z.infer<typeof addToCartSchema>;
+export type UpdateCartItemInput = z.infer<typeof updateCartItemSchema>;

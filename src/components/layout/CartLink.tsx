@@ -1,25 +1,33 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 
 export default function CartLink() {
   const [count, setCount] = useState(0);
 
-  useEffect(() => {
-    fetch("/api/cart")
-      .then((res) => res.json())
-      .then((data) => {
-        if (data.ok && data.data) {
-          const total = data.data.items.reduce(
-            (sum: number, item: { quantity: number }) => sum + item.quantity,
-            0
-          );
-          setCount(total);
-        }
-      })
-      .catch(() => {});
+  const fetchCount = useCallback(async () => {
+    try {
+      const res = await fetch("/api/cart");
+      const data = await res.json();
+      if (data.ok && data.data) {
+        const total = data.data.items.reduce(
+          (sum: number, item: { quantity: number }) => sum + item.quantity,
+          0
+        );
+        setCount(total);
+      }
+    } catch {
+      // ignore
+    }
   }, []);
+
+  useEffect(() => {
+    fetchCount();
+    // 购物车增删改后同步角标
+    window.addEventListener("cart-updated", fetchCount);
+    return () => window.removeEventListener("cart-updated", fetchCount);
+  }, [fetchCount]);
 
   return (
     <Link href="/cart" className="relative text-gray-600 hover:text-blue-600">
